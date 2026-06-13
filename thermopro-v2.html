@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThermoPro v2</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+:root {
+  --bg:#0f1117; --surf:#181c27; --card:#1e2333; --bord:#2a3045;
+  --fire:#f97316; --fdim:rgba(249,115,22,.12); --fmid:rgba(249,115,22,.25);
+  --blue:#3b82f6; --green:#22c55e; --red:#ef4444; --yellow:#eab308; --purple:#a855f7;
+  --txt:#e8eaf0; --muted:#6b7694; --r:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;font-size:14px;}
+.app{display:flex;height:100vh;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--surf);border-right:1px solid var(--bord);display:flex;flex-direction:column;flex-shrink:0;transition:left .25s;}
+.logo{padding:18px 16px;border-bottom:1px solid var(--bord);}
+.logo-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--fire);}
+.logo-sub{font-size:10px;color:var(--muted);margin-top:2px;}
+.logo-save{font-size:10px;color:var(--green);margin-top:4px;font-family:'JetBrains Mono',monospace;}
+.nav-sec{padding:12px 10px 4px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;margin:1px 6px;color:var(--muted);font-size:13px;font-weight:500;transition:all .15s;border:none;background:none;width:calc(100% - 12px);text-align:left;}
+.ni:hover{background:var(--card);color:var(--txt);}
+.ni.on{background:var(--fdim);color:var(--fire);}
+.ni .ic{font-size:15px;width:20px;text-align:center;}
+.nbadge{margin-left:auto;background:var(--fire);color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:700;}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{padding:14px 24px;border-bottom:1px solid var(--bord);display:flex;align-items:center;justify-content:space-between;background:var(--surf);flex-shrink:0;position:sticky;top:0;z-index:50;}
+.ptitle{font-family:'Syne',sans-serif;font-size:19px;font-weight:800;}
+.content{padding:22px;flex:1;}
+.sec{display:none;} .sec.on{display:block;}
+
+/* BUTTONS */
+.btn{padding:7px 15px;border-radius:8px;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:6px;}
+.bp{background:var(--fire);color:#fff;} .bp:hover{background:#ea6c0a;}
+.bg{background:var(--card);color:var(--txt);border:1px solid var(--bord);} .bg:hover{border-color:var(--fire);color:var(--fire);}
+.bgreen{background:var(--green);color:#fff;}
+.bblue{background:var(--blue);color:#fff;}
+.bpurple{background:var(--purple);color:#fff;}
+.bsm{padding:5px 10px;font-size:12px;}
+.bred{background:var(--red);color:#fff;}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--bord);border-radius:var(--r);margin-bottom:16px;}
+.card:hover{border-color:var(--fmid);}
+.ch{padding:13px 18px;border-bottom:1px solid var(--bord);display:flex;align-items:center;justify-content:space-between;}
+.ct{font-weight:700;font-size:14px;}
+.cb{padding:16px 18px;}
+
+/* STATS */
+.srow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px;}
+.sc{background:var(--card);border:1px solid var(--bord);border-radius:var(--r);padding:15px;}
+.sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;}
+.sv{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;}
+.ss{font-size:12px;color:var(--muted);margin-top:3px;}
+.sc.fire .sv{color:var(--fire);} .sc.green .sv{color:var(--green);} .sc.blue .sv{color:var(--blue);} .sc.purple .sv{color:var(--purple);}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{text-align:left;padding:9px 13px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--bord);font-weight:600;}
+.tbl td{padding:11px 13px;border-bottom:1px solid rgba(42,48,69,.5);font-size:13px;}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:rgba(255,255,255,.02);}
+.acts{display:flex;gap:5px;}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600;}
+.bg-green{background:rgba(34,197,94,.12);color:var(--green);}
+.bg-yellow{background:rgba(234,179,8,.12);color:var(--yellow);}
+.bg-red{background:rgba(239,68,68,.12);color:var(--red);}
+.bg-blue{background:rgba(59,130,246,.12);color:var(--blue);}
+.bg-purple{background:rgba(168,85,247,.12);color:var(--purple);}
+.bg-gray{background:rgba(107,118,148,.12);color:var(--muted);}
+
+/* FORM */
+.fg{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;}
+.fg label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;}
+.fg input,.fg select,.fg textarea{background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:8px 11px;border-radius:7px;font-family:'Inter',sans-serif;font-size:13px;transition:border-color .15s;outline:none;width:100%;}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--fire);}
+.fg textarea{resize:vertical;min-height:70px;}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.fgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.full{grid-column:1/-1;}
+
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px;}
+.mo.open{display:flex;}
+.md{background:var(--surf);border:1px solid var(--bord);border-radius:14px;width:100%;max-width:700px;max-height:92vh;overflow-y:auto;}
+.mh{padding:16px 20px;border-bottom:1px solid var(--bord);display:flex;align-items:center;justify-content:space-between;}
+.mt{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;}
+.mc{padding:20px;}
+.mf{padding:14px 20px;border-bottom:none;border-top:1px solid var(--bord);display:flex;justify-content:flex-end;gap:8px;}
+.mclose{background:none;border:none;color:var(--muted);font-size:19px;cursor:pointer;padding:3px 7px;border-radius:5px;}
+.mclose:hover{color:var(--txt);background:var(--card);}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;padding:11px 18px;border-radius:9px;font-weight:600;font-size:13px;z-index:9999;transform:translateY(60px);opacity:0;transition:all .3s;pointer-events:none;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ok{background:var(--green);color:#fff;}
+.toast.err{background:var(--red);color:#fff;}
+.toast.info{background:var(--blue);color:#fff;}
+
+/* MOBILE */
+.mob-hdr{display:none;background:var(--surf);border-bottom:1px solid var(--bord);padding:11px 16px;align-items:center;gap:12px;}
+.ham{background:none;border:none;color:var(--txt);font-size:20px;cursor:pointer;}
+@media(max-width:768px){
+  .sidebar{position:fixed;left:-220px;top:0;bottom:0;z-index:500;}
+  .sidebar.open{left:0;}
+  .srow{grid-template-columns:1fr 1fr;}
+  .fgrid{grid-template-columns:1fr;}
+  .fgrid3{grid-template-columns:1fr 1fr;}
+  .mob-hdr{display:flex;}
+}
+
+/* ═══ CERFA STYLES ═══ */
+.cerfa-wrap{background:#fff;color:#000;padding:0;border-radius:8px;overflow:hidden;font-size:11px;font-family:'Arial',sans-serif;}
+.cerfa-header{background:#003189;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;}
+.cerfa-title{font-size:12px;font-weight:700;letter-spacing:.5px;}
+.cerfa-num{font-size:10px;opacity:.8;}
+.cerfa-body{padding:12px 16px;}
+.cerfa-section{margin-bottom:14px;border:1px solid #ccc;border-radius:4px;overflow:hidden;}
+.cerfa-sec-title{background:#003189;color:#fff;padding:5px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.cerfa-fields{padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.cerfa-fields.one{grid-template-columns:1fr;}
+.cerfa-fields.three{grid-template-columns:1fr 1fr 1fr;}
+.cf{display:flex;flex-direction:column;gap:3px;}
+.cf label{font-size:9px;color:#444;font-weight:700;text-transform:uppercase;letter-spacing:.3px;}
+.cf input,.cf select,.cf textarea{border:1px solid #999;border-radius:3px;padding:4px 7px;font-size:11px;font-family:'Arial',sans-serif;color:#000;background:#fff;outline:none;width:100%;}
+.cf input:focus,.cf select:focus{border-color:#003189;}
+.cf textarea{resize:none;min-height:45px;}
+.cerfa-checkbox-row{display:flex;align-items:center;gap:20px;padding:8px 10px;flex-wrap:wrap;}
+.cerfa-checkbox-item{display:flex;align-items:center;gap:6px;font-size:11px;cursor:pointer;}
+.cerfa-checkbox-item input[type=checkbox]{width:14px;height:14px;accent-color:#003189;}
+.cerfa-divider{border:none;border-top:1px solid #ddd;margin:8px 0;}
+.cerfa-sign{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:10px;}
+.sign-box{border:1px solid #999;border-radius:4px;padding:8px;min-height:70px;display:flex;flex-direction:column;gap:4px;}
+.sign-label{font-size:9px;font-weight:700;color:#333;text-transform:uppercase;}
+.sign-line{border-bottom:1px solid #999;margin-top:auto;padding-top:20px;}
+.cerfa-footer{background:#f5f5f5;border-top:1px solid #ddd;padding:6px 16px;font-size:9px;color:#666;text-align:center;}
+.cerfa-alert{background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:6px 10px;font-size:10px;color:#856404;margin-bottom:10px;}
+
+/* FLUIDS LIST */
+.fluid-card{background:var(--card);border:1px solid var(--bord);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;border-left:4px solid var(--purple);}
+.fluid-card:hover{border-color:var(--purple);}
+.fluid-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.fluid-name{font-weight:700;font-size:15px;}
+.fluid-meta{display:flex;gap:16px;font-size:12px;color:var(--muted);}
+.fluid-meta span{display:flex;align-items:center;gap:4px;}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.mob-hdr,.btn,.acts,.mf,.no-print{display:none!important;}
+  .cerfa-wrap{box-shadow:none;}
+  body{background:#fff;color:#000;}
+  .cerfa-body{padding:8px;}
+}
+
+/* AI BOX */
+.ai-box{background:linear-gradient(135deg,rgba(249,115,22,.07),rgba(59,130,246,.04));border:1px solid var(--fmid);border-radius:var(--r);padding:18px;margin-bottom:18px;}
+.ai-title{font-weight:700;font-size:13px;color:var(--fire);margin-bottom:6px;}
+.ai-textarea{width:100%;background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:10px;border-radius:7px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical;min-height:75px;outline:none;margin:8px 0;}
+.ai-textarea:focus{border-color:var(--fire);}
+.ai-result{background:var(--surf);border:1px solid var(--bord);border-radius:7px;padding:12px;margin-top:10px;font-size:13px;line-height:1.7;white-space:pre-wrap;display:none;}
+.ai-result.vis{display:block;}
+.spin{width:14px;height:14px;border:2px solid var(--bord);border-top-color:var(--fire);border-radius:50%;animation:sp .7s linear infinite;display:inline-block;margin-right:8px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+.ai-load{display:none;align-items:center;color:var(--muted);font-size:13px;margin-top:8px;}
+.ai-load.vis{display:flex;}
+
+/* QUICK ACTIONS */
+.qa-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.qa{background:var(--card);border:1px solid var(--bord);border-radius:var(--r);padding:14px;cursor:pointer;text-align:center;transition:all .15s;}
+.qa:hover{border-color:var(--fire);background:var(--fdim);}
+.qa .qi{font-size:22px;margin-bottom:6px;}
+.qa .ql{font-size:12px;font-weight:600;}
+.qa .qs{font-size:11px;color:var(--muted);margin-top:2px;}
+@media(max-width:600px){.qa-grid{grid-template-columns:1fr 1fr;} .srow{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- MOBILE HEADER -->
+<div class="mob-hdr">
+  <button class="ham" onclick="toggleSidebar()">☰</button>
+  <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--fire);font-size:15px;">🔥 ThermoPro</span>
+</div>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="logo">
+    <div class="logo-name">🔥 ThermoPro</div>
+    <div class="logo-sub">Assistant chauffagiste v2</div>
+    <div class="logo-save" id="save-status">💾 Sauvegarde active</div>
+  </div>
+  <div style="overflow-y:auto;flex:1;padding-bottom:12px;">
+    <div class="nav-sec">Principal</div>
+    <button class="ni on" onclick="nav('dashboard',this)"><span class="ic">📊</span>Tableau de bord</button>
+    <button class="ni" onclick="nav('clients',this)"><span class="ic">👥</span>Clients</button>
+    <button class="ni" onclick="nav('interventions',this)"><span class="ic">🔧</span>Interventions<span class="nbadge" id="inter-badge">0</span></button>
+    <button class="ni" onclick="nav('planning',this)"><span class="ic">📅</span>Planning</button>
+    <div class="nav-sec">Documents</div>
+    <button class="ni" onclick="nav('devis',this)"><span class="ic">📋</span>Devis</button>
+    <button class="ni" onclick="nav('factures',this)"><span class="ic">💶</span>Factures</button>
+    <div class="nav-sec">Réglementation</div>
+    <button class="ni" onclick="nav('fluides',this)"><span class="ic">🧊</span>Bilan des fluides<span class="nbadge" style="background:var(--purple);" id="fluide-badge">0</span></button>
+    <div class="nav-sec">IA</div>
+    <button class="ni" onclick="nav('ia',this)"><span class="ic">✨</span>Assistant IA</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+<!-- ═══ DASHBOARD ═══ -->
+<div id="sec-dashboard" class="sec on">
+  <div class="topbar"><div class="ptitle">Bonjour 👋</div><button class="btn bp" onclick="openModal('mo-intervention')">+ Intervention</button></div>
+  <div class="content">
+    <div class="srow">
+      <div class="sc fire"><div class="sl">CA ce mois</div><div class="sv" id="dash-ca">0€</div><div class="ss">Factures encaissées</div></div>
+      <div class="sc green"><div class="sl">Clients</div><div class="sv" id="dash-clients">0</div><div class="ss">Enregistrés</div></div>
+      <div class="sc blue"><div class="sl">Interventions</div><div class="sv" id="dash-inter">0</div><div class="ss">Ce mois</div></div>
+      <div class="sc purple"><div class="sl">Bilans fluides</div><div class="sv" id="dash-fluides">0</div><div class="ss">Attestations</div></div>
+    </div>
+    <div class="qa-grid">
+      <div class="qa" onclick="openModal('mo-intervention')"><div class="qi">🔧</div><div class="ql">Nouvelle intervention</div><div class="qs">Rapport IA inclus</div></div>
+      <div class="qa" onclick="openModal('mo-devis')"><div class="qi">📋</div><div class="ql">Nouveau devis</div><div class="qs">Lignes détaillées</div></div>
+      <div class="qa" onclick="openModal('mo-client')"><div class="qi">👤</div><div class="ql">Nouveau client</div><div class="qs">Fiche complète</div></div>
+      <div class="qa" onclick="nav('fluides',document.querySelectorAll('.ni')[7]);openModal('mo-fluide')"><div class="qi">🧊</div><div class="ql">Bilan fluides</div><div class="qs">Cerfa 15497 intégré</div></div>
+      <div class="qa" onclick="nav('ia',document.querySelectorAll('.ni')[9])"><div class="qi">✨</div><div class="ql">Assistant IA</div><div class="qs">Rapports & docs</div></div>
+      <div class="qa" onclick="openModal('mo-rdv')"><div class="qi">📅</div><div class="ql">Planifier RDV</div><div class="qs">Agenda</div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct">📋 Activité récente</div></div>
+      <div class="cb" id="dash-activity" style="color:var(--muted);font-size:13px;text-align:center;padding:32px;">Aucune activité — commence par ajouter un client ou une intervention.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ CLIENTS ═══ -->
+<div id="sec-clients" class="sec">
+  <div class="topbar"><div class="ptitle">👥 Clients</div><button class="btn bp" onclick="openModal('mo-client')">+ Nouveau client</button></div>
+  <div class="content">
+    <div class="card">
+      <div class="ch"><div class="ct" id="clients-count">0 client</div><input id="search-clients" oninput="renderClients()" style="background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:6px 11px;border-radius:6px;font-size:13px;outline:none;width:170px;" placeholder="🔍 Rechercher..."></div>
+      <div id="clients-list" class="cb" style="padding:0;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INTERVENTIONS ═══ -->
+<div id="sec-interventions" class="sec">
+  <div class="topbar"><div class="ptitle">🔧 Interventions</div><button class="btn bp" onclick="openModal('mo-intervention')">+ Nouvelle</button></div>
+  <div class="content">
+    <div class="card">
+      <div class="ch"><div class="ct" id="inter-count">0 intervention</div></div>
+      <div style="overflow-x:auto;">
+        <table class="tbl"><thead><tr><th>Date</th><th>Client</th><th>Type</th><th>Équipement</th><th>Montant</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="inter-tbody"><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">Aucune intervention enregistrée</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PLANNING ═══ -->
+<div id="sec-planning" class="sec">
+  <div class="topbar"><div class="ptitle">📅 Planning</div><button class="btn bp" onclick="openModal('mo-rdv')">+ RDV</button></div>
+  <div class="content">
+    <div class="card"><div class="ch"><div class="ct">Cette semaine</div></div>
+    <div id="planning-list" class="cb" style="color:var(--muted);font-size:13px;text-align:center;padding:32px;">Aucun RDV planifié</div></div>
+  </div>
+</div>
+
+<!-- ═══ DEVIS ═══ -->
+<div id="sec-devis" class="sec">
+  <div class="topbar"><div class="ptitle">📋 Devis</div><button class="btn bp" onclick="openModal('mo-devis')">+ Nouveau devis</button></div>
+  <div class="content">
+    <div class="card">
+      <div class="ch"><div class="ct" id="devis-count">0 devis</div></div>
+      <div style="overflow-x:auto;">
+        <table class="tbl"><thead><tr><th>N°</th><th>Client</th><th>Objet</th><th>Montant TTC</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="devis-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">Aucun devis</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FACTURES ═══ -->
+<div id="sec-factures" class="sec">
+  <div class="topbar"><div class="ptitle">💶 Factures</div></div>
+  <div class="content">
+    <div class="card">
+      <div class="ch"><div class="ct" id="fac-count">0 facture</div></div>
+      <div style="overflow-x:auto;">
+        <table class="tbl"><thead><tr><th>N°</th><th>Client</th><th>Date</th><th>Montant TTC</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody id="fac-tbody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">Aucune facture</td></tr></tbody></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ FLUIDES ═══ -->
+<div id="sec-fluides" class="sec">
+  <div class="topbar"><div class="ptitle">🧊 Bilan des fluides</div><button class="btn bpurple" onclick="openModal('mo-fluide')">+ Nouveau bilan</button></div>
+  <div class="content">
+    <div style="background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.25);border-radius:var(--r);padding:14px 18px;margin-bottom:18px;font-size:13px;">
+      <strong style="color:var(--purple);">⚠️ Réglementation F-Gaz</strong> — Tout intervenant sur des équipements contenant des fluides frigorigènes doit être titulaire de l'attestation de capacité et remplir une fiche d'intervention (anciennement Cerfa 15497). Ces fiches sont à conserver 5 ans.
+    </div>
+    <div id="fluides-list"><div style="color:var(--muted);font-size:13px;text-align:center;padding:48px;">Aucun bilan enregistré — créez votre premier bilan.</div></div>
+  </div>
+</div>
+
+<!-- ═══ IA ═══ -->
+<div id="sec-ia" class="sec">
+  <div class="topbar"><div class="ptitle">✨ Assistant IA</div></div>
+  <div class="content">
+    <div class="ai-box">
+      <div class="ai-title">🎙️ Rapport d'intervention</div>
+      <p style="font-size:13px;color:var(--muted);">Notes brutes → rapport professionnel complet</p>
+      <textarea class="ai-textarea" id="ia-inter" placeholder="pac daikin defaut e7 pressostat hp remplacement joint toric pression 2.1 bar client ok..."></textarea>
+      <div style="display:flex;gap:8px;"><button class="btn bp" onclick="genIA('inter')">✨ Générer</button><button class="btn bg" onclick="copyIA('inter')">Copier</button></div>
+      <div class="ai-load" id="load-inter"><div class="spin"></div>Rédaction en cours...</div>
+      <div class="ai-result" id="res-inter"></div>
+    </div>
+    <div class="ai-box">
+      <div class="ai-title">📋 Devis express</div>
+      <textarea class="ai-textarea" id="ia-devis" placeholder="remplacement chaudière gaz condensation viessmann 24kw maison 110m2 fourniture pose raccordements mise en service..."></textarea>
+      <div style="display:flex;gap:8px;"><button class="btn bp" onclick="genIA('devis')">✨ Générer</button><button class="btn bg" onclick="copyIA('devis')">Copier</button></div>
+      <div class="ai-load" id="load-devis"><div class="spin"></div>Préparation du devis...</div>
+      <div class="ai-result" id="res-devis"></div>
+    </div>
+    <div class="ai-box">
+      <div class="ai-title">📧 Email / SMS client</div>
+      <textarea class="ai-textarea" id="ia-email" placeholder="relance facture impayée 480€ depuis 15 jours client garcia rester professionnel..."></textarea>
+      <div style="display:flex;gap:8px;"><button class="btn bp" onclick="genIA('email')">✨ Générer</button><button class="btn bg" onclick="copyIA('email')">Copier</button></div>
+      <div class="ai-load" id="load-email"><div class="spin"></div>Rédaction...</div>
+      <div class="ai-result" id="res-email"></div>
+    </div>
+    <div class="ai-box">
+      <div class="ai-title">📘 Notice client</div>
+      <textarea class="ai-textarea" id="ia-notice" placeholder="PAC air/eau Daikin Altherma 9kW maison 120m2 plancher chauffant..."></textarea>
+      <div style="display:flex;gap:8px;"><button class="btn bp" onclick="genIA('notice')">✨ Générer</button><button class="btn bg" onclick="copyIA('notice')">Copier</button></div>
+      <div class="ai-load" id="load-notice"><div class="spin"></div>Génération notice...</div>
+      <div class="ai-result" id="res-notice"></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- CLIENT -->
+<div class="mo" id="mo-client">
+  <div class="md">
+    <div class="mh"><div class="mt">👤 Nouveau client</div><button class="mclose" onclick="closeModal('mo-client')">✕</button></div>
+    <div class="mc">
+      <div class="fgrid">
+        <div class="fg"><label>Prénom</label><input id="c-prenom" placeholder="Jean"></div>
+        <div class="fg"><label>Nom</label><input id="c-nom" placeholder="Dupont"></div>
+        <div class="fg"><label>Téléphone</label><input id="c-tel" placeholder="06 12 34 56 78"></div>
+        <div class="fg"><label>Email</label><input id="c-email" type="email" placeholder="jean@email.com"></div>
+        <div class="fg full"><label>Adresse complète</label><input id="c-adresse" placeholder="12 rue des Lilas, 71100 Chalon-sur-Saône"></div>
+      </div>
+      <div class="fg"><label>Équipements installés</label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px;">
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--txt);cursor:pointer;"><input type="checkbox" class="c-equip" value="PAC air/eau"> PAC air/eau</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--txt);cursor:pointer;"><input type="checkbox" class="c-equip" value="PAC air/air"> PAC air/air</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--txt);cursor:pointer;"><input type="checkbox" class="c-equip" value="Climatisation"> Climatisation</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--txt);cursor:pointer;"><input type="checkbox" class="c-equip" value="Chaudière gaz"> Chaudière gaz</label>
+          <label style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--txt);cursor:pointer;"><input type="checkbox" class="c-equip" value="Chaudière fioul"> Chaudière fioul</label>
+        </div>
+      </div>
+      <div class="fg" style="margin-top:10px;"><label>Notes</label><textarea id="c-notes" placeholder="Code portail, chien, préfère être contacté le matin..."></textarea></div>
+    </div>
+    <div class="mf"><button class="btn bg" onclick="closeModal('mo-client')">Annuler</button><button class="btn bp" onclick="saveClient()">💾 Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- INTERVENTION -->
+<div class="mo" id="mo-intervention">
+  <div class="md">
+    <div class="mh"><div class="mt">🔧 Nouvelle intervention</div><button class="mclose" onclick="closeModal('mo-intervention')">✕</button></div>
+    <div class="mc">
+      <div class="fgrid">
+        <div class="fg"><label>Client</label><select id="i-client"><option value="">— Sélectionner —</option></select></div>
+        <div class="fg"><label>Type</label><select id="i-type"><option>Dépannage urgence</option><option>Entretien annuel</option><option>Installation</option><option>Mise en service</option><option>Diagnostic</option></select></div>
+        <div class="fg"><label>Équipement</label><select id="i-equip"><option>PAC air/eau</option><option>PAC air/air</option><option>Climatisation</option><option>Chaudière gaz</option><option>Chaudière fioul</option></select></div>
+        <div class="fg"><label>Date</label><input type="date" id="i-date"></div>
+        <div class="fg"><label>Durée (h)</label><input type="number" id="i-duree" value="2" min="0.5" step="0.5"></div>
+        <div class="fg"><label>Taux horaire (€)</label><input type="number" id="i-taux" value="80"></div>
+        <div class="fg"><label>Pièces HT (€)</label><input type="number" id="i-pieces" value="0"></div>
+        <div class="fg"><label>Statut</label><select id="i-statut"><option>En cours</option><option>Terminé</option><option>À planifier</option></select></div>
+      </div>
+      <div class="fg" style="margin-top:8px;"><label>Notes de chantier (brutes, dicte librement)</label><textarea id="i-notes" placeholder="pac daikin defaut e7 pressostat hp remplacement joint toric pression remontée 2.1 bar client ok remis en route..." style="min-height:90px;"></textarea></div>
+    </div>
+    <div class="mf"><button class="btn bg" onclick="closeModal('mo-intervention')">Annuler</button><button class="btn bp" onclick="saveIntervention()">💾 Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- DEVIS -->
+<div class="mo" id="mo-devis">
+  <div class="md" style="max-width:760px;">
+    <div class="mh"><div class="mt">📋 Nouveau devis</div><button class="mclose" onclick="closeModal('mo-devis')">✕</button></div>
+    <div class="mc">
+      <div class="fgrid" style="margin-bottom:12px;">
+        <div class="fg"><label>Client</label><select id="d-client"><option value="">— Sélectionner —</option></select></div>
+        <div class="fg"><label>Validité jusqu'au</label><input type="date" id="d-validite"></div>
+        <div class="fg full"><label>Objet</label><input id="d-objet" placeholder="Installation PAC air/eau Daikin Altherma 9kW"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 70px 85px 85px 30px;gap:6px;margin-bottom:6px;">
+        <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Désignation</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Qté</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">PU HT</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;">Total HT</span>
+        <span></span>
+      </div>
+      <div id="d-lines"></div>
+      <button class="btn bg bsm" onclick="addDevisLine()" style="margin-bottom:12px;">+ Ligne</button>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;border-top:1px solid var(--bord);padding-top:12px;">
+        <div style="display:flex;gap:20px;font-size:13px;"><span style="color:var(--muted);">Total HT</span><span id="d-ht">0 €</span></div>
+        <div style="display:flex;gap:20px;font-size:13px;"><span style="color:var(--muted);">TVA 10%</span><span id="d-tva">0 €</span></div>
+        <div style="display:flex;gap:20px;font-size:16px;font-weight:700;color:var(--fire);"><span>Total TTC</span><span id="d-ttc">0 €</span></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn bg" onclick="closeModal('mo-devis')">Annuler</button><button class="btn bp" onclick="saveDevis()">📤 Enregistrer</button></div>
+  </div>
+</div>
+
+<!-- RDV -->
+<div class="mo" id="mo-rdv">
+  <div class="md">
+    <div class="mh"><div class="mt">📅 Nouveau RDV</div><button class="mclose" onclick="closeModal('mo-rdv')">✕</button></div>
+    <div class="mc">
+      <div class="fgrid">
+        <div class="fg"><label>Client</label><select id="r-client"><option value="">— Sélectionner —</option></select></div>
+        <div class="fg"><label>Type</label><select id="r-type"><option>Dépannage</option><option>Devis</option><option>Installation</option><option>Entretien</option><option>Mise en service</option></select></div>
+        <div class="fg"><label>Date</label><input type="date" id="r-date"></div>
+        <div class="fg"><label>Heure</label><input type="time" id="r-heure" value="09:00"></div>
+        <div class="fg full"><label>Adresse</label><input id="r-adresse" placeholder="Adresse d'intervention"></div>
+        <div class="fg full"><label>Notes</label><textarea id="r-notes"></textarea></div>
+      </div>
+    </div>
+    <div class="mf"><button class="btn bg" onclick="closeModal('mo-rdv')">Annuler</button><button class="btn bp" onclick="saveRdv()">✅ Confirmer</button></div>
+  </div>
+</div>
+
+<!-- ═══ MODAL BILAN FLUIDES + CERFA ═══ -->
+<div class="mo" id="mo-fluide">
+  <div class="md" style="max-width:820px;">
+    <div class="mh"><div class="mt">🧊 Bilan des fluides — Fiche d'intervention</div><button class="mclose" onclick="closeModal('mo-fluide')">✕</button></div>
+    <div class="mc">
+
+      <!-- CERFA 15497 -->
+      <div class="cerfa-wrap">
+        <div class="cerfa-header">
+          <div>
+            <div class="cerfa-title">FICHE D'INTERVENTION — FLUIDES FRIGORIGÈNES</div>
+            <div class="cerfa-num">Conformément au Règlement (UE) N°517/2014 (F-Gaz) · Décret n°2015-1031</div>
+          </div>
+          <div style="text-align:right;font-size:10px;opacity:.8;">N° Attestation :<br><input id="f-attestation" style="background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;padding:3px 7px;border-radius:3px;font-size:10px;width:120px;" placeholder="ex: I-FR-012345"></div>
+        </div>
+
+        <div class="cerfa-body">
+          <div class="cerfa-alert">⚠️ Cette fiche doit être conservée 5 ans et remise au détenteur de l'équipement. Toute intervention sur un équipement contenant ≥ 5 T CO₂ éq. doit être enregistrée dans la base de données nationale.</div>
+
+          <!-- SECTION 1 : OPÉRATEUR -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">1 — Opérateur (installateur / technicien)</div>
+            <div class="cerfa-fields">
+              <div class="cf"><label>Raison sociale / Nom prénom</label><input id="f-op-nom" placeholder="Votre nom ou société"></div>
+              <div class="cf"><label>N° SIRET</label><input id="f-op-siret" placeholder="000 000 000 00000"></div>
+              <div class="cf"><label>Adresse</label><input id="f-op-adresse" placeholder="Adresse complète"></div>
+              <div class="cf"><label>Téléphone</label><input id="f-op-tel" placeholder="06 XX XX XX XX"></div>
+              <div class="cf"><label>N° Attestation de capacité</label><input id="f-op-attestation" placeholder="I-FR-XXXXXX"></div>
+              <div class="cf"><label>Nom du technicien intervenant</label><input id="f-tech" placeholder="Prénom NOM"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 2 : DÉTENTEUR -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">2 — Détenteur de l'équipement (client)</div>
+            <div class="cerfa-fields">
+              <div class="cf"><label>Nom / Raison sociale</label><input id="f-det-nom" placeholder="Nom du client"></div>
+              <div class="cf"><label>Adresse d'installation</label><input id="f-det-adresse" placeholder="Adresse complète du site"></div>
+              <div class="cf"><label>Téléphone</label><input id="f-det-tel" placeholder="06 XX XX XX XX"></div>
+              <div class="cf"><label>Email</label><input id="f-det-email" placeholder="client@email.com"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 3 : ÉQUIPEMENT -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">3 — Équipement concerné</div>
+            <div class="cerfa-fields three">
+              <div class="cf"><label>Type d'équipement</label>
+                <select id="f-equip-type">
+                  <option>Climatiseur / PAC air-air</option>
+                  <option>Pompe à chaleur air/eau</option>
+                  <option>Pompe à chaleur géothermique</option>
+                  <option>Groupe froid</option>
+                  <option>Système de réfrigération</option>
+                  <option>Autre</option>
+                </select>
+              </div>
+              <div class="cf"><label>Marque</label><input id="f-equip-marque" placeholder="Daikin, Mitsubishi..."></div>
+              <div class="cf"><label>Modèle / Référence</label><input id="f-equip-modele" placeholder="Altherma 3 R..."></div>
+              <div class="cf"><label>N° de série</label><input id="f-equip-serie" placeholder="N° de série"></div>
+              <div class="cf"><label>Puissance (kW)</label><input id="f-equip-puissance" type="number" placeholder="9"></div>
+              <div class="cf"><label>Année de mise en service</label><input id="f-equip-annee" type="number" placeholder="2024"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 4 : FLUIDE -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">4 — Fluide frigorigène</div>
+            <div class="cerfa-fields three">
+              <div class="cf"><label>Type de fluide</label>
+                <select id="f-fluide-type" onchange="updateGWP()">
+                  <option value="R32" data-gwp="675">R32 (GWP 675)</option>
+                  <option value="R410A" data-gwp="2088">R410A (GWP 2088)</option>
+                  <option value="R290" data-gwp="3">R290 Propane (GWP 3)</option>
+                  <option value="R134a" data-gwp="1430">R134a (GWP 1430)</option>
+                  <option value="R407C" data-gwp="1774">R407C (GWP 1774)</option>
+                  <option value="R404A" data-gwp="3922">R404A (GWP 3922)</option>
+                  <option value="R600a" data-gwp="3">R600a Isobutane (GWP 3)</option>
+                  <option value="R22" data-gwp="1810">R22 (GWP 1810 — interdit neuf)</option>
+                  <option value="Autre">Autre</option>
+                </select>
+              </div>
+              <div class="cf"><label>GWP (PRG)</label><input id="f-gwp" placeholder="675" readonly style="background:#f5f5f5;"></div>
+              <div class="cf"><label>Charge totale équipement (kg)</label><input id="f-charge-totale" type="number" placeholder="1.5" step="0.1" oninput="calcTCO2()"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 5 : INTERVENTION -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">5 — Nature de l'intervention</div>
+            <div class="cerfa-checkbox-row">
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-install"> Installation initiale</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-entretien"> Entretien / Contrôle</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-charge"> Chargement fluide</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-recup"> Récupération fluide</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-controle"> Contrôle d'étanchéité</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-op-depose"> Dépose équipement</label>
+            </div>
+            <div class="cerfa-fields three" style="margin-top:8px;">
+              <div class="cf"><label>Date intervention</label><input type="date" id="f-date-inter"></div>
+              <div class="cf"><label>Heure début</label><input type="time" id="f-heure-debut" value="08:00"></div>
+              <div class="cf"><label>Heure fin</label><input type="time" id="f-heure-fin" value="10:00"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 6 : QUANTITÉS -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">6 — Quantités de fluide (kg)</div>
+            <div class="cerfa-fields three">
+              <div class="cf"><label>Fluide chargé (kg)</label><input id="f-charge" type="number" value="0" step="0.1" oninput="calcTCO2()"></div>
+              <div class="cf"><label>Fluide récupéré (kg)</label><input id="f-recup" type="number" value="0" step="0.1" oninput="calcTCO2()"></div>
+              <div class="cf"><label>Fluide détruit (kg)</label><input id="f-detruit" type="number" value="0" step="0.1"></div>
+              <div class="cf"><label>N° bordereau destruction</label><input id="f-bordereau" placeholder="Si applicable"></div>
+              <div class="cf"><label>Équivalent CO₂ chargé (T)</label><input id="f-tco2" placeholder="Calculé auto" readonly style="background:#f5f5f5;font-weight:bold;"></div>
+              <div class="cf"><label>Pression haute (bar)</label><input id="f-pression-hp" type="number" placeholder="ex: 24.5" step="0.1"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 7 : CONTRÔLE ÉTANCHÉITÉ -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">7 — Contrôle d'étanchéité</div>
+            <div class="cerfa-checkbox-row">
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-etan-ok"> Aucune fuite détectée</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-etan-fuite"> Fuite(s) détectée(s)</label>
+              <label class="cerfa-checkbox-item"><input type="checkbox" id="f-etan-rep"> Fuite(s) réparée(s)</label>
+            </div>
+            <div class="cerfa-fields" style="margin-top:8px;">
+              <div class="cf"><label>Méthode de détection</label>
+                <select id="f-methode">
+                  <option>Détecteur électronique</option>
+                  <option>Eau savonneuse</option>
+                  <option>Manomètre (test pression)</option>
+                  <option>Détecteur UV</option>
+                  <option>Autre</option>
+                </select>
+              </div>
+              <div class="cf"><label>Observations étanchéité</label><input id="f-etan-obs" placeholder="RAS / Localisation fuite si applicable"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 8 : OBSERVATIONS -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">8 — Observations et travaux complémentaires</div>
+            <div class="cerfa-fields one">
+              <div class="cf"><label>Observations générales</label><textarea id="f-obs" placeholder="État général de l'équipement, travaux effectués, recommandations..."></textarea></div>
+              <div class="cf"><label>Prochain contrôle d'étanchéité prévu</label><input type="date" id="f-prochain"></div>
+            </div>
+          </div>
+
+          <!-- SECTION 9 : SIGNATURES -->
+          <div class="cerfa-section">
+            <div class="cerfa-sec-title">9 — Signatures</div>
+            <div class="cerfa-sign">
+              <div class="sign-box">
+                <div class="sign-label">Technicien intervenant</div>
+                <div class="cf" style="margin-top:8px;"><label style="font-size:9px;">Nom</label><input id="f-sign-tech" placeholder="Prénom NOM"></div>
+                <div class="cf"><label style="font-size:9px;">Date</label><input type="date" id="f-sign-date"></div>
+                <div class="sign-line" style="margin-top:16px;"></div>
+                <div style="font-size:9px;color:#666;text-align:center;margin-top:4px;">Signature technicien</div>
+              </div>
+              <div class="sign-box">
+                <div class="sign-label">Client / Détenteur</div>
+                <div class="cf" style="margin-top:8px;"><label style="font-size:9px;">Nom</label><input id="f-sign-client" placeholder="Prénom NOM du client"></div>
+                <div class="cf"><label style="font-size:9px;">Date</label><input type="date" id="f-sign-client-date"></div>
+                <div class="sign-line" style="margin-top:16px;"></div>
+                <div style="font-size:9px;color:#666;text-align:center;margin-top:4px;">Signature client</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cerfa-footer">Document à conserver 5 ans minimum · Une copie doit être remise au détenteur de l'équipement · Réglementation F-Gaz — UE 517/2014</div>
+        </div>
+      </div><!-- /cerfa-wrap -->
+
+    </div>
+    <div class="mf no-print">
+      <button class="btn bg" onclick="closeModal('mo-fluide')">Annuler</button>
+      <button class="btn bg" onclick="window.print()">🖨️ Imprimer</button>
+      <button class="btn bpurple" onclick="saveFluide()">💾 Enregistrer le bilan</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══ STATE ═══
+let state = { clients:[], interventions:[], devis:[], factures:[], fluides:[], rdvs:[], counters:{devis:1,fac:1,fluide:1} };
+
+// ═══ STORAGE ═══
+async function save() {
+  try {
+    await window.storage.set('thermopro-data', JSON.stringify(state));
+    document.getElementById('save-status').textContent = '💾 Sauvegardé ' + new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    // Storage might not be available in standalone mode - use localStorage as fallback
+    try { localStorage.setItem('thermopro-data', JSON.stringify(state)); } catch(e2){}
+    document.getElementById('save-status').textContent = '💾 Sauvegardé localement';
+  }
+}
+
+async function load() {
+  try {
+    const r = await window.storage.get('thermopro-data');
+    if (r && r.value) { state = JSON.parse(r.value); renderAll(); }
+  } catch(e) {
+    try {
+      const d = localStorage.getItem('thermopro-data');
+      if (d) { state = JSON.parse(d); renderAll(); }
+    } catch(e2){}
+  }
+}
+
+// ═══ NAV ═══
+function nav(section, btn) {
+  document.querySelectorAll('.sec').forEach(s => s.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(b => b.classList.remove('on'));
+  document.getElementById('sec-' + section).classList.add('on');
+  if (btn) btn.classList.add('on');
+  if (window.innerWidth < 768) document.getElementById('sidebar').classList.remove('open');
+}
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+
+// ═══ MODALS ═══
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  if (id === 'mo-client' || id === 'mo-intervention' || id === 'mo-devis' || id === 'mo-rdv') populateClientSelects();
+  if (id === 'mo-devis') initDevisLines();
+  if (id === 'mo-fluide') prefillFluideDate();
+  if (id === 'mo-intervention') { const d = new Date(); document.getElementById('i-date').value = d.toISOString().split('T')[0]; }
+}
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
+
+// ═══ TOAST ═══
+function toast(msg, type='ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ═══ POPULATE CLIENT SELECTS ═══
+function populateClientSelects() {
+  ['i-client','d-client','r-client'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">— Sélectionner —</option>';
+    state.clients.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = c.prenom + ' ' + c.nom; sel.appendChild(o); });
+    sel.value = cur;
+  });
+}
+
+// ═══ SAVE CLIENT ═══
+function saveClient() {
+  const prenom = document.getElementById('c-prenom').value.trim();
+  const nom = document.getElementById('c-nom').value.trim();
+  if (!prenom && !nom) { toast('Remplis au moins le nom', 'err'); return; }
+  const equips = [...document.querySelectorAll('.c-equip:checked')].map(e => e.value);
+  const client = { id: Date.now(), prenom, nom, tel: document.getElementById('c-tel').value, email: document.getElementById('c-email').value, adresse: document.getElementById('c-adresse').value, equips, notes: document.getElementById('c-notes').value, date: new Date().toLocaleDateString('fr-FR') };
+  state.clients.push(client);
+  save(); renderClients(); updateDash();
+  closeModal('mo-client');
+  ['c-prenom','c-nom','c-tel','c-email','c-adresse','c-notes'].forEach(id => document.getElementById(id).value = '');
+  document.querySelectorAll('.c-equip').forEach(cb => cb.checked = false);
+  toast('Client enregistré et sauvegardé ✓');
+  addActivity('👤 Nouveau client : ' + prenom + ' ' + nom);
+}
+
+// ═══ RENDER CLIENTS ═══
+function renderClients() {
+  const q = (document.getElementById('search-clients')?.value || '').toLowerCase();
+  const filtered = state.clients.filter(c => (c.prenom+' '+c.nom+' '+c.adresse).toLowerCase().includes(q));
+  document.getElementById('clients-count').textContent = filtered.length + ' client' + (filtered.length > 1 ? 's' : '');
+  const list = document.getElementById('clients-list');
+  if (!filtered.length) { list.innerHTML = '<div style="padding:32px;text-align:center;color:var(--muted);">Aucun client trouvé</div>'; return; }
+  list.innerHTML = filtered.map(c => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid rgba(42,48,69,.4);">
+      <div style="width:34px;height:34px;border-radius:50%;background:var(--fdim);color:var(--fire);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${(c.prenom[0]||'?')+(c.nom[0]||'')}</div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:14px;">${c.prenom} ${c.nom}</div>
+        <div style="font-size:12px;color:var(--muted);">${c.tel ? '📞 '+c.tel+' · ' : ''}${c.adresse || 'Adresse non renseignée'}</div>
+        <div style="margin-top:4px;">${(c.equips||[]).map(e=>`<span class="badge bg-blue" style="margin-right:3px;">${e}</span>`).join('')}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0;">
+        <button class="btn bg bsm" onclick="openInterForClient(${c.id})">+ Intervention</button>
+        <button class="btn bg bsm" onclick="deleteClient(${c.id})">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+function openInterForClient(clientId) {
+  openModal('mo-intervention');
+  setTimeout(() => { document.getElementById('i-client').value = clientId; }, 100);
+}
+function deleteClient(id) {
+  if (!confirm('Supprimer ce client ?')) return;
+  state.clients = state.clients.filter(c => c.id !== id);
+  save(); renderClients(); updateDash(); toast('Client supprimé');
+}
+
+// ═══ SAVE INTERVENTION ═══
+function saveIntervention() {
+  const clientId = document.getElementById('i-client').value;
+  if (!clientId) { toast('Sélectionne un client', 'err'); return; }
+  const client = state.clients.find(c => c.id == clientId);
+  const duree = parseFloat(document.getElementById('i-duree').value) || 0;
+  const taux = parseFloat(document.getElementById('i-taux').value) || 0;
+  const pieces = parseFloat(document.getElementById('i-pieces').value) || 0;
+  const montant = Math.round((duree * taux + pieces) * 1.1);
+  const inter = { id: Date.now(), clientId: +clientId, clientNom: (client?.prenom||'') + ' ' + (client?.nom||''), type: document.getElementById('i-type').value, equip: document.getElementById('i-equip').value, date: document.getElementById('i-date').value, duree, taux, pieces, montant, statut: document.getElementById('i-statut').value, notes: document.getElementById('i-notes').value };
+  state.interventions.push(inter);
+  save(); renderInterventions(); updateDash();
+  closeModal('mo-intervention');
+  toast('Intervention enregistrée ✓');
+  addActivity('🔧 ' + inter.type + ' — ' + inter.clientNom);
+}
+
+// ═══ RENDER INTERVENTIONS ═══
+function renderInterventions() {
+  const tbody = document.getElementById('inter-tbody');
+  const count = state.interventions.length;
+  document.getElementById('inter-count').textContent = count + ' intervention' + (count > 1 ? 's' : '');
+  document.getElementById('inter-badge').textContent = state.interventions.filter(i => i.statut === 'En cours').length;
+  if (!count) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px;">Aucune intervention</td></tr>'; return; }
+  tbody.innerHTML = state.interventions.slice().reverse().map(i => `
+    <tr>
+      <td>${i.date ? new Date(i.date).toLocaleDateString('fr-FR') : '—'}</td>
+      <td>${i.clientNom}</td><td>${i.type}</td><td>${i.equip}</td>
+      <td style="font-weight:600;">${i.montant}€</td>
+      <td><span class="badge ${i.statut==='Terminé'?'bg-green':i.statut==='En cours'?'bg-yellow':'bg-gray'}">${i.statut}</span></td>
+      <td class="acts">
+        <button class="btn bg bsm" onclick="facturer(${i.id})">Facturer</button>
+        <button class="btn bg bsm" onclick="deleteInter(${i.id})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+
+function facturer(id) {
+  const inter = state.interventions.find(i => i.id === id);
+  if (!inter) return;
+  const fac = { id: Date.now(), num: 'FAC-' + String(state.counters.fac++).padStart(3,'0'), clientNom: inter.clientNom, date: new Date().toLocaleDateString('fr-FR'), montant: inter.montant, statut: 'En attente', interId: id };
+  state.factures.push(fac);
+  inter.statut = 'Terminé';
+  save(); renderInterventions(); renderFactures(); updateDash();
+  toast('Facture ' + fac.num + ' créée ✓');
+}
+
+function deleteInter(id) {
+  if (!confirm('Supprimer ?')) return;
+  state.interventions = state.interventions.filter(i => i.id !== id);
+  save(); renderInterventions(); updateDash(); toast('Supprimé');
+}
+
+// ═══ DEVIS ═══
+function initDevisLines() {
+  document.getElementById('d-lines').innerHTML = '';
+  addDevisLine(); addDevisLine();
+  const d = new Date(); d.setDate(d.getDate() + 30);
+  document.getElementById('d-validite').value = d.toISOString().split('T')[0];
+}
+function addDevisLine() {
+  const div = document.createElement('div');
+  div.style.cssText = 'display:grid;grid-template-columns:1fr 70px 85px 85px 30px;gap:6px;margin-bottom:6px;';
+  div.innerHTML = `<input style="background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:7px 10px;border-radius:6px;font-size:13px;outline:none;" placeholder="Description" oninput="calcDevis()">
+    <input type="number" value="1" style="background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:7px 10px;border-radius:6px;font-size:13px;outline:none;" oninput="calcDevis()">
+    <input type="number" value="0" style="background:var(--surf);border:1px solid var(--bord);color:var(--txt);padding:7px 10px;border-radius:6px;font-size:13px;outline:none;" oninput="calcDevis()">
+    <input type="text" readonly style="background:var(--surf);border:1px solid var(--bord);color:var(--muted);padding:7px 10px;border-radius:6px;font-size:13px;outline:none;" value="0 €">
+    <button onclick="this.closest('div').remove();calcDevis();" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:4px;border-radius:4px;" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--muted)'">✕</button>`;
+  document.getElementById('d-lines').appendChild(div);
+}
+function calcDevis() {
+  let ht = 0;
+  document.querySelectorAll('#d-lines > div').forEach(line => {
+    const ins = line.querySelectorAll('input');
+    const q = parseFloat(ins[1]?.value)||0, pu = parseFloat(ins[2]?.value)||0, total = q*pu;
+    if (ins[3]) ins[3].value = total.toLocaleString('fr-FR') + ' €';
+    ht += total;
+  });
+  const tva = ht * .1;
+  document.getElementById('d-ht').textContent = ht.toLocaleString('fr-FR') + ' €';
+  document.getElementById('d-tva').textContent = tva.toLocaleString('fr-FR') + ' €';
+  document.getElementById('d-ttc').textContent = (ht+tva).toLocaleString('fr-FR') + ' €';
+}
+function saveDevis() {
+  const clientId = document.getElementById('d-client').value;
+  if (!clientId) { toast('Sélectionne un client', 'err'); return; }
+  const client = state.clients.find(c => c.id == clientId);
+  const ttc = document.getElementById('d-ttc').textContent;
+  const dev = { id: Date.now(), num: 'DEV-' + String(state.counters.devis++).padStart(3,'0'), clientNom: (client?.prenom||'') + ' ' + (client?.nom||''), objet: document.getElementById('d-objet').value, montant: ttc, statut: 'En attente', date: new Date().toLocaleDateString('fr-FR') };
+  state.devis.push(dev);
+  save(); renderDevis(); updateDash();
+  closeModal('mo-devis');
+  toast('Devis ' + dev.num + ' enregistré ✓');
+  addActivity('📋 Devis ' + dev.num + ' — ' + dev.clientNom);
+}
+function renderDevis() {
+  const tbody = document.getElementById('devis-tbody');
+  const count = state.devis.length;
+  document.getElementById('devis-count').textContent = count + ' devis';
+  if (!count) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">Aucun devis</td></tr>'; return; }
+  tbody.innerHTML = state.devis.slice().reverse().map(d => `
+    <tr>
+      <td><strong>${d.num}</strong></td><td>${d.clientNom}</td><td>${d.objet||'—'}</td>
+      <td style="font-weight:600;">${d.montant}</td>
+      <td><span class="badge ${d.statut==='Accepté'?'bg-green':d.statut==='Refusé'?'bg-red':'bg-yellow'}">${d.statut}</span></td>
+      <td class="acts">
+        <button class="btn bg bsm" onclick="updateDevisStatut(${d.id},'Accepté')">✓ Accepté</button>
+        <button class="btn bg bsm" onclick="deleteDevis(${d.id})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function updateDevisStatut(id, statut) { const d = state.devis.find(d => d.id === id); if(d){d.statut=statut; save(); renderDevis(); toast('Devis mis à jour');} }
+function deleteDevis(id) { if (!confirm('Supprimer ?')) return; state.devis = state.devis.filter(d => d.id !== id); save(); renderDevis(); toast('Supprimé'); }
+
+// ═══ FACTURES ═══
+function renderFactures() {
+  const tbody = document.getElementById('fac-tbody');
+  const count = state.factures.length;
+  document.getElementById('fac-count').textContent = count + ' facture' + (count > 1 ? 's' : '');
+  if (!count) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;">Aucune facture</td></tr>'; return; }
+  tbody.innerHTML = state.factures.slice().reverse().map(f => `
+    <tr>
+      <td><strong>${f.num}</strong></td><td>${f.clientNom}</td><td>${f.date}</td>
+      <td style="font-weight:600;">${f.montant}€</td>
+      <td><span class="badge ${f.statut==='Payée'?'bg-green':f.statut==='Impayée'?'bg-red':'bg-yellow'}">${f.statut}</span></td>
+      <td class="acts">
+        <button class="btn bg bsm" onclick="payFac(${f.id})">✓ Payée</button>
+        <button class="btn bg bsm" onclick="deleteFac(${f.id})">🗑</button>
+      </td>
+    </tr>`).join('');
+}
+function payFac(id) { const f = state.factures.find(f => f.id === id); if(f){f.statut='Payée'; save(); renderFactures(); updateDash(); toast('Facture marquée payée ✓');} }
+function deleteFac(id) { if (!confirm('Supprimer ?')) return; state.factures = state.factures.filter(f => f.id !== id); save(); renderFactures(); updateDash(); toast('Supprimé'); }
+
+// ═══ RDV ═══
+function saveRdv() {
+  const clientId = document.getElementById('r-client').value;
+  const client = state.clients.find(c => c.id == clientId);
+  const rdv = { id: Date.now(), clientNom: client ? client.prenom + ' ' + client.nom : 'Client non sélectionné', type: document.getElementById('r-type').value, date: document.getElementById('r-date').value, heure: document.getElementById('r-heure').value, adresse: document.getElementById('r-adresse').value, notes: document.getElementById('r-notes').value };
+  state.rdvs.push(rdv);
+  save(); renderPlanning();
+  closeModal('mo-rdv');
+  toast('RDV planifié ✓');
+}
+function renderPlanning() {
+  const list = document.getElementById('planning-list');
+  const upcoming = state.rdvs.sort((a,b) => new Date(a.date+' '+a.heure) - new Date(b.date+' '+b.heure));
+  if (!upcoming.length) { list.innerHTML = '<div style="padding:32px;text-align:center;color:var(--muted);">Aucun RDV planifié</div>'; return; }
+  list.style.padding = '12px 14px';
+  list.innerHTML = upcoming.map(r => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border:1px solid var(--bord);border-radius:8px;margin-bottom:6px;border-left:3px solid var(--fire);">
+      <div style="font-size:12px;color:var(--muted);width:80px;flex-shrink:0;">${r.date?new Date(r.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'short'}):'—'} ${r.heure||''}</div>
+      <div style="flex:1;"><div style="font-weight:600;font-size:13px;">${r.clientNom}</div><div style="font-size:12px;color:var(--muted);">${r.type} · ${r.adresse||'Adresse non renseignée'}</div></div>
+      <button class="btn bg bsm" onclick="deleteRdv(${r.id})">🗑</button>
+    </div>`).join('');
+}
+function deleteRdv(id) { state.rdvs = state.rdvs.filter(r => r.id !== id); save(); renderPlanning(); toast('RDV supprimé'); }
+
+// ═══ FLUIDES ═══
+function prefillFluideDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date-inter').value = today;
+  document.getElementById('f-sign-date').value = today;
+  document.getElementById('f-sign-client-date').value = today;
+}
+function updateGWP() {
+  const sel = document.getElementById('f-fluide-type');
+  const opt = sel.options[sel.selectedIndex];
+  const gwp = opt.getAttribute('data-gwp') || '';
+  document.getElementById('f-gwp').value = gwp;
+  calcTCO2();
+}
+function calcTCO2() {
+  const gwp = parseFloat(document.getElementById('f-gwp').value) || 0;
+  const charge = parseFloat(document.getElementById('f-charge').value) || 0;
+  const tco2 = (charge * gwp / 1000).toFixed(3);
+  document.getElementById('f-tco2').value = tco2 + ' T CO₂ éq.';
+}
+function saveFluide() {
+  const fluide = {
+    id: Date.now(),
+    num: 'FLU-' + String(state.counters.fluide++).padStart(3,'0'),
+    date: document.getElementById('f-date-inter').value,
+    opNom: document.getElementById('f-op-nom').value,
+    detNom: document.getElementById('f-det-nom').value,
+    detAdresse: document.getElementById('f-det-adresse').value,
+    equipType: document.getElementById('f-equip-type').value,
+    equipMarque: document.getElementById('f-equip-marque').value,
+    equipModele: document.getElementById('f-equip-modele').value,
+    equipSerie: document.getElementById('f-equip-serie').value,
+    fluideType: document.getElementById('f-fluide-type').value,
+    gwp: document.getElementById('f-gwp').value,
+    chargeKg: document.getElementById('f-charge').value,
+    recupKg: document.getElementById('f-recup').value,
+    tco2: document.getElementById('f-tco2').value,
+    pressionHP: document.getElementById('f-pression-hp').value,
+    etancheite: document.getElementById('f-etan-ok').checked ? 'OK' : document.getElementById('f-etan-fuite').checked ? 'Fuite détectée' : '—',
+    obs: document.getElementById('f-obs').value,
+    prochain: document.getElementById('f-prochain').value,
+    attestation: document.getElementById('f-op-attestation').value
+  };
+  state.fluides.push(fluide);
+  save(); renderFluides(); updateDash();
+  closeModal('mo-fluide');
+  toast('Bilan fluides ' + fluide.num + ' enregistré ✓');
+  addActivity('🧊 Bilan fluides ' + fluide.num + ' — ' + fluide.detNom);
+}
+function renderFluides() {
+  const list = document.getElementById('fluides-list');
+  const badge = document.getElementById('fluide-badge');
+  badge.textContent = state.fluides.length;
+  if (!state.fluides.length) { list.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:48px;">Aucun bilan enregistré — créez votre premier bilan.</div>'; return; }
+  list.innerHTML = state.fluides.slice().reverse().map(f => `
+    <div class="fluid-card">
+      <div class="fluid-top">
+        <div>
+          <div class="fluid-name">${f.num} — ${f.detNom || 'Client non renseigné'}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">${f.detAdresse || ''}</div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge bg-purple">${f.fluideType}</span>
+          <span class="badge ${f.etancheite==='OK'?'bg-green':f.etancheite.includes('Fuite')?'bg-red':'bg-gray'}">${f.etancheite}</span>
+          <button class="btn bg bsm" onclick="deleteFluide(${f.id})">🗑</button>
+        </div>
+      </div>
+      <div class="fluid-meta">
+        <span>📅 ${f.date ? new Date(f.date).toLocaleDateString('fr-FR') : '—'}</span>
+        <span>🏭 ${f.equipMarque || '—'} ${f.equipModele || ''}</span>
+        <span>⬆️ Chargé : ${f.chargeKg || 0} kg</span>
+        <span>⬇️ Récupéré : ${f.recupKg || 0} kg</span>
+        <span>🌍 ${f.tco2 || '—'}</span>
+        ${f.attestation ? '<span>📜 Att: '+f.attestation+'</span>' : ''}
+      </div>
+      ${f.prochain ? '<div style="font-size:12px;color:var(--yellow);margin-top:6px;">📆 Prochain contrôle : '+new Date(f.prochain).toLocaleDateString('fr-FR')+'</div>' : ''}
+    </div>`).join('');
+}
+function deleteFluide(id) {
+  if (!confirm('Supprimer ce bilan ?')) return;
+  state.fluides = state.fluides.filter(f => f.id !== id);
+  save(); renderFluides(); updateDash(); toast('Bilan supprimé');
+}
+
+// ═══ DASHBOARD ═══
+let activityLog = [];
+function addActivity(msg) { activityLog.unshift({ msg, time: new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}) }); renderDash(); }
+function updateDash() { renderDash(); }
+function renderDash() {
+  document.getElementById('dash-clients').textContent = state.clients.length;
+  document.getElementById('dash-inter').textContent = state.interventions.length;
+  document.getElementById('dash-fluides').textContent = state.fluides.length;
+  const ca = state.factures.filter(f => f.statut === 'Payée').reduce((s, f) => s + (parseFloat(f.montant)||0), 0);
+  document.getElementById('dash-ca').textContent = ca.toLocaleString('fr-FR') + '€';
+  const act = document.getElementById('dash-activity');
+  if (!activityLog.length) { act.innerHTML = '<div style="color:var(--muted);font-size:13px;text-align:center;padding:32px;">Aucune activité récente</div>'; return; }
+  act.innerHTML = activityLog.slice(0,8).map(a => `<div style="display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid rgba(42,48,69,.4);font-size:13px;"><span style="color:var(--muted);font-size:11px;white-space:nowrap;">${a.time}</span><span>${a.msg}</span></div>`).join('');
+}
+
+// ═══ AI ═══
+async function genIA(type) {
+  const prompts = {
+    inter: { input:'ia-inter', load:'load-inter', res:'res-inter', sys:'Tu es assistant chauffagiste. Transforme ces notes brutes en rapport d\'intervention professionnel. Structure : motif, diagnostic, travaux réalisés, pièces, résultat, recommandations. Ton professionnel, clair.', prefix:'Notes : ' },
+    devis: { input:'ia-devis', load:'load-devis', res:'res-devis', sys:'Tu es expert chauffagiste. Génère un devis détaillé avec lignes (fournitures + MO), prix HT réalistes, récap TVA 5,5%/10%, TTC, garanties. Mention aides si applicable.', prefix:'Travaux : ' },
+    email: { input:'ia-email', load:'load-email', res:'res-email', sys:'Tu es assistant artisan chauffagiste. Rédige un message pro (email + SMS court) humain, direct, pas robotique. Adapté à la situation décrite.', prefix:'Situation : ' },
+    notice: { input:'ia-notice', load:'load-notice', res:'res-notice', sys:'Tu es chauffagiste expert. Génère une notice simplifiée client après installation. Sans jargon, avec emojis, 1-2 pages max. Sections : utilisation, entretien, voyants, interdits, entretien annuel.', prefix:'Équipement : ' }
+  };
+  const p = prompts[type];
+  const val = document.getElementById(p.input).value.trim();
+  if (!val) { toast('Saisis du contenu d\'abord', 'err'); return; }
+  const load = document.getElementById(p.load), res = document.getElementById(p.res);
+  load.classList.add('vis'); res.classList.remove('vis'); res.textContent = '';
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1000, system: p.sys, messages:[{role:'user',content: p.prefix + val}] }) });
+    const data = await r.json();
+    res.textContent = data.content?.map(b => b.text||'').join('') || 'Erreur de génération.';
+    res.classList.add('vis');
+  } catch(e) { res.textContent = 'Erreur de connexion.'; res.classList.add('vis'); }
+  load.classList.remove('vis');
+}
+function copyIA(type) {
+  const res = document.getElementById('res-' + type);
+  if (!res.textContent.trim()) { toast('Génère d\'abord', 'err'); return; }
+  navigator.clipboard.writeText(res.textContent).then(() => toast('Copié ✓'));
+}
+
+// ═══ RENDER ALL ═══
+function renderAll() {
+  renderClients(); renderInterventions(); renderDevis(); renderFactures(); renderFluides(); renderPlanning(); renderDash();
+  updateGWP();
+}
+
+// ═══ INIT ═══
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('i-date').value = today;
+  initDevisLines();
+  updateGWP();
+  load();
+});
+</script>
+</body>
+</html>
